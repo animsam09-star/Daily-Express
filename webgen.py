@@ -569,6 +569,9 @@ table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
 th{color:var(--muted);font-weight:600;text-align:right;padding:6px 8px;
    font-size:11.5px;border-bottom:1px solid var(--grid);white-space:nowrap}
 th:first-child{text-align:left}
+/* 안에서 스크롤되는 표(실적 발표·섹터)는 머리 줄을 위에 붙여 둔다 — 내려도
+   어느 칸이 매출이고 EPS 인지 보이게 */
+.tablewrap thead th{position:sticky;top:0;z-index:2;background:var(--surface)}
 td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid);
    white-space:nowrap;font-variant-numeric:tabular-nums}
 td:first-child{text-align:left;font-weight:650}
