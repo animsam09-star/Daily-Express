@@ -1003,65 +1003,55 @@ def pick_why(kind, rets, ohlc):
         base = sum(vols[-80:-20]) / 60
         return sum(vols[-20:]) / 20 / base if base > 0 else None
 
-    def vol_line(m, need):
-        return (f"거래량: 최근 20거래일 평균이 그 전 60거래일의 {m:.1f}배(기준 {need}배 이상) — "
-                f"사려는 사람이 늘었다는 뜻이다. 거래량 없이 오른 가격은 쉽게 되돌려진다.")
+    def vol_line(m):
+        return f"거래량 {m:.1f}배(최근 20일 vs 직전 60일) — 매수세 유입"
 
     if kind == "trend":
-        out.append("【추세】 이미 오르고 있고, 아직 꺾이지 않은 종목")
-        if r3 is not None:
-            out.append(f"3개월 {pct(r3)}(기준 {SCREEN_TREND_3M:+.0f}% 이상) — 석 달 동안 뚜렷하게 올랐다.")
-        if r1 is not None:
-            out.append(f"최근 1개월 {pct(r1)} — 최근에도 밀리지 않아 오름세가 살아 있다.")
+        out.append("【추세】 오르는 중, 아직 안 꺾임")
+        if r3 is not None and r1 is not None:
+            out.append(f"3개월 {pct(r3)} · 1개월 {pct(r1)} — 오름세 유지")
         a, b = vs(50), vs(200)
         if a is not None and b is not None:
-            out.append(f"주가가 50일 평균가보다 {pct(a)}, 200일 평균가보다 {pct(b)} 위 — 두 달·1년 동안 "
-                       f"산 사람 대부분이 이익인 '정배열'이라, 본전에 팔려는 매물이 적다.")
+            out.append(f"50일선 {pct(a)} · 200일선 {pct(b)} 위 — 정배열(매물 부담 적음)")
             if b > 60:
-                out.append(f"주의: 200일 평균가보다 {b:.0f}% 위라 이미 많이 오른 자리다. "
-                           f"새로 들어가면 흔들림이 클 수 있다.")
+                out.append(f"주의: 200일선보다 {b:.0f}% 위 — 이미 많이 오름")
     elif kind == "rebound":
-        out.append("【반등】 크게 빠졌다가 바닥을 찍고 돌아서는 종목")
+        out.append("【반등】 크게 빠졌다가 바닥에서 돌아섬")
         if len(closes) >= 250:
             hi = max(closes[-252:])
-            out.append(f"1년 고점보다 {pct((closes[n] / hi - 1) * 100)}(기준 "
-                       f"−{SCREEN_REB_OFF_HIGH:.0f}%보다 아래) — 아직 많이 빠진 자리라 되돌아갈 여지가 있다.")
+            out.append(f"1년 고점 대비 {pct((closes[n] / hi - 1) * 100)} — 아직 바닥권")
         if r1 is not None:
-            out.append(f"최근 1개월 {pct(r1)}(기준 +{SCREEN_REB_1M:.0f}% 이상) — 실제로 오르기 시작했다.")
+            out.append(f"1개월 {pct(r1)} — 오르기 시작")
         now = _sma(closes, 50, n)
         then = _sma(closes, 50, n - SCREEN_REB_SLOPE)
         if now and then:
-            out.append(f"50일 평균가가 {SCREEN_REB_SLOPE}거래일 전보다 {pct((now / then - 1) * 100)} — "
-                       f"평균가 자체가 위로 꺾였다. 하루 이틀 튄 게 아니라 하락 흐름이 멈췄다는 뜻이다.")
+            out.append(f"50일선이 {SCREEN_REB_SLOPE}일 전보다 {pct((now / then - 1) * 100)} — 하락 멈춤")
         m = vol_mult()
         if m is not None:
-            out.append(vol_line(m, SCREEN_REB_VOL))
+            out.append(vol_line(m))
     elif kind == "early":
-        out.append("【초동】 한동안 조용하던 종목이 막 움직이기 시작한 단계 — 아직 덜 올라서 먼저 볼 후보")
+        out.append("【초동】 조용하던 종목이 막 움직이기 시작")
         if r3 is not None:
-            out.append(f"3개월 {pct(r3)} — 아직 거의 안 올랐다(+{EARLY_MAX_3M:.0f}%를 넘으면 '이미 간 종목'이라 뺀다).")
+            out.append(f"3개월 {pct(r3)} — 아직 안 올랐다")
         for i in range(n, max(50, n - EARLY_CROSS) - 1, -1):
             a, b = _sma(closes, 50, i), _sma(closes, 50, i - 1)
             if a and b and closes[i] > a and closes[i - 1] <= b:
-                d = str(ohlc[i][0])[:10]
+                d = str(ohlc[i][0])[5:10].replace("-", "/")
                 ago = n - i
-                when = "오늘" if ago == 0 else f"{ago}거래일 전"
-                line = (f"{d}({when}) 주가가 50일 평균가를 아래에서 위로 뚫었다 — 내리거나 옆으로 기던 "
-                        f"흐름이 위로 방향을 튼 첫 신호다. 지금은 평균가보다 {pct(vs(50) or 0)} 위.")
+                when = "오늘" if ago == 0 else f"{ago}일 전"
+                line = f"{d}({when}) 50일선 돌파 — 하락·횡보 끝, 상승 전환"
                 if ago > 20:
-                    line += f" 다만 돌파한 지 {ago}거래일이 지나 '막 시작'보다는 이미 진행 중이다."
+                    line += " (돌파 후 시간이 꽤 지남)"
                 out.append(line)
                 break
         xs = lambda lo, hi: [(r[2] - r[3]) / r[4] for r in ohlc[lo:hi] if r[4]]  # noqa: E731
         q, b = xs(-80, -20), xs(-252, None)
         if q and b and sum(b) > 0:
             ratio = (sum(q) / len(q)) / (sum(b) / len(b))
-            out.append(f"돌파 전 석 달 동안 하루 등락폭이 1년 평균의 {ratio:.2f}배(기준 {EARLY_QUIET}배 이하) — "
-                       f"조용히 눌려 있었다. 팔 사람이 이미 팔고 난 뒤의 돌파라 의미가 크다. "
-                       f"내내 출렁이던 종목의 돌파는 잡음일 때가 많다.")
+            out.append(f"돌파 전 변동폭 평소의 {ratio:.2f}배 — 조용히 다져짐")
         m = vol_mult()
         if m is not None:
-            out.append(vol_line(m, EARLY_VOL))
+            out.append(vol_line(m))
     return "\n".join(out)
 
 
