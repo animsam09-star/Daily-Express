@@ -577,6 +577,9 @@ tr.stk{cursor:pointer}tr.stk:hover{background:rgba(11,11,11,.03)}
 .note-row td{font-weight:400;text-align:left;color:var(--ink2);font-size:12.5px;
              padding-top:0}
 .note-row a{color:var(--down-t)}
+/* 설명 줄은 접어서 표 너비 안에 넣는다 — td 기본값이 nowrap 이라 긴 설명이
+   한 줄로 뻗으면 표 전체가 옆으로 수천 px 늘어나 종목명·수익률이 화면 밖으로 밀린다 */
+.note-row td{white-space:normal;overflow-wrap:anywhere}
 .note-row.why td{color:var(--sub);font-size:12px;line-height:1.5}
 /* 종목 상세의 기업 개요·분기 실적 */
 /* 상세 모달 탭. 개요·실적·보고서를 위아래로 쌓으면 스크롤이 길어져 차트가
