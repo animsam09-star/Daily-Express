@@ -9,7 +9,7 @@ subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "c
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 JS = """() => {
-  const c = dlgChart, v = dlgVol;
+  const c = Chart.getChart(document.getElementById('dlg-chart')), v = Chart.getChart(document.getElementById('dlg-vol'));
   if (!c || !v) return {err: 'no chart', c: !!c, v: !!v};
   const ci = c.data.datasets.findIndex(d => d.label === '시종');
   const cm = c.getDatasetMeta(ci).data, vm = v.getDatasetMeta(0).data;
