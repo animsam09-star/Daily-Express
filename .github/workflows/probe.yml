@@ -23,3 +23,9 @@ jobs:
         env:
           FINNHUB_API: ${{ secrets.FINNHUB_API }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-out
+          path: probe-out/
+          if-no-files-found: ignore
