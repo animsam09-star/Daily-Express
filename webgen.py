@@ -891,9 +891,13 @@ function fitStats(ohlc){
         let held=true;
         const end=Math.min(i+FIT_SUP, n-1);
         for(let k=i;k<=end;k++) if(c[k]<m[k]*0.97){held=false;break;}
-        // 아직 FIT_SUP 일이 안 지난 최근 접촉은 집계에 넣지 않고 '진행 중'으로 따로 둔다
+        // 아직 FIT_SUP 일이 안 지난 최근 접촉은 '진행 중'으로 따로 둔다. 다만 이미
+        // 무너졌으면 결과가 정해진 것이라 비율에도 넣는다(VLO: 3/3 이 아니라 3/4).
         if(i+FIT_SUP<n) ev.push({r:c[i+FIT_SUP]/c[i]-1, hit:held});
-        else live={d:ohlc[i][0], broke:!held, gap:m[n-1]?c[n-1]/m[n-1]-1:null, days:n-1-i};
+        else {
+          live={d:ohlc[i][0], broke:!held, gap:m[n-1]?c[n-1]/m[n-1]-1:null, days:n-1-i};
+          if(!held) ev.push({r:c[n-1]/c[i]-1, hit:false});
+        }
       }
     }
     return {w, ...agg(ev), live};
@@ -912,7 +916,10 @@ function fitStats(ohlc){
         const end=Math.min(i+FIT_SUP, n-1);
         for(let k=i;k<=end;k++) if(c[k]>m[k]*1.03){held=false;break;}
         if(i+FIT_SUP<n) ev.push({r:c[i+FIT_SUP]/c[i]-1, hit:held});
-        else live={d:ohlc[i][0], broke:!held, gap:m[n-1]?c[n-1]/m[n-1]-1:null, days:n-1-i};
+        else {
+          live={d:ohlc[i][0], broke:!held, gap:m[n-1]?c[n-1]/m[n-1]-1:null, days:n-1-i};
+          if(!held) ev.push({r:c[n-1]/c[i]-1, hit:false});
+        }
       }
     }
     return {w, ...agg(ev), live};
@@ -931,10 +938,10 @@ function fitHtml(st){
   // 최근 접촉(아직 집계 전)의 지금 상태. 과거 성적이 좋아도 이번에 무너지고
   // 있으면 그게 먼저 보여야 한다(VLO: 120일선 4/4 였는데 이번에 뚫렸다).
   const liveTxt=x=>!x.live ? '' : x.live.broke
-    ? ` — <b style="color:var(--down-t)">⚠ 이번에는 무너졌다</b>: ${x.live.d}에 닿은 뒤 지금 선보다 ${pc(x.live.gap)}. 과거에 버텼다는 기록보다 지금 이탈이 우선이다`
+    ? ` — <b style="color:var(--down-t)">⚠ 이번에는 무너졌다</b>: ${x.live.d}에 닿은 뒤 선 아래로 3% 넘게 빠졌다(지금 선 대비 ${pc(x.live.gap)}, 비율에 실패 1회로 반영)`
     : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 버티는 중(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
   const liveRes=x=>!x.live ? '' : x.live.broke
-    ? ` — <b style="color:var(--up-t)">이번에는 뚫었다</b>: ${x.live.d}에 닿은 뒤 지금 선보다 ${pc(x.live.gap)}. 과거에 막혔다는 기록보다 지금 돌파가 우선이다`
+    ? ` — <b style="color:var(--up-t)">이번에는 뚫었다</b>: ${x.live.d}에 닿은 뒤 선 위로 3% 넘게 올라섰다(지금 선 대비 ${pc(x.live.gap)}, 비율에 반영)`
     : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 막혀 있다(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
   const rate=a=>a.n?`${a.hit}/${a.n}`:'–';
   const bp=st.pairs.find(p=>p.k===st.bestPair), bsup=st.sups.find(x=>x.w===st.bestSup);
@@ -969,7 +976,7 @@ function fitHtml(st){
     <div style="color:var(--muted);margin-top:4px">같은 기간 아무 날이나 샀을 때 ${FIT_H}일 평균 ${pc(st.base)}.
       적중 = 골든 뒤 올랐거나 데드 뒤 내린 횟수. 버팀 = 위에서 내려와 닿은 뒤 ${FIT_SUP}일 동안 선 아래 3% 넘게 무너지지 않음.
       막힘 = 아래에서 올라와 닿은 뒤 ${FIT_SUP}일 동안 선 위 3% 넘게 올라서지 못함.
-      '이번 접촉'은 닿은 지 ${FIT_SUP}일이 안 돼 아직 비율에 안 들어간 최근 접촉의 지금 상태다.
+      '이번 접촉'은 닿은 지 ${FIT_SUP}일이 안 된 최근 접촉이다. 이미 무너졌거나 뚫었으면 결과가 정해진 것이라 비율에 넣고, 아직 버티는(막히는) 중이면 결과가 나올 때까지 빼 둔다.
       표본이 적어 참고용이다 — 4번 중 4번 버텼어도 '확률 100%'가 아니라 '지금까지 4번 그랬다'는 기록일 뿐이다.</div></details>`;
 }
 
