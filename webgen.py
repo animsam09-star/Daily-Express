@@ -1291,17 +1291,22 @@ function candleChart(canvas, ohlc, {unit='', span=null, tf='d', earn=[], ticker=
             // 금리(4.85%)처럼 값이 작으면 소수 둘째 자리까지 — 0자리로 찍으면
             // 축이 5·5·5 로 뭉개진다
             y:{ticks:{font:{size:10},callback:v=>fmt(v, hi<50?2:0)},grid:{color:'#e1e0d9'},
-               beginAtZero:false},
+               beginAtZero:false, afterFit:s=>{s.width=AX_L;}},
             ...(hasRS ? {y2:{position:'right', grid:{display:false},
                              ticks:{font:{size:9}, color:'#8e44ad',
-                                    callback:v=>fmt(v,0)}}} : {})}}});
+                                    callback:v=>fmt(v,0)},
+                             afterFit:s=>{s.width=AX_R;}}} : {})}}});
  }catch(e){console.error('candleChart:',e);return null;}
 }
 
 // ---- 거래량 (캔들 아래 별도 차트)
 // 가격 차트에 겹쳐 그렸더니 축이 뒤섞여 캔들이 화면 밖으로 밀렸다.
 // 라벨과 x 범위를 캔들과 똑같이 맞춰 두 차트가 같은 날짜에 세로로 정렬된다.
-function volChart(canvas, ohlc, labels, x0, x1){
+// 캔들과 거래량의 세로 정렬 — 두 차트의 x 칸(인덱스)은 같아도 양옆 축 폭이
+// 다르면(캔들: 가격 축 + 오른쪽 S&P 대비 축, 거래량: '1,000만주' 축만) 그래프
+// 영역 폭이 달라 막대가 캔들과 몇 칸씩 어긋나 보인다. 축 폭을 고정해 맞춘다.
+const AX_L=60, AX_R=34;
+function volChart(canvas, ohlc, labels, x0, x1, rightAxis=false){
  try{
   const vols = ohlc.map(r => r.length > 5 ? r[5] : 0);
   if(!vols.some(v => v > 0)) return null;      // 지수·환율은 거래량이 안 온다
@@ -1325,7 +1330,11 @@ function volChart(canvas, ohlc, labels, x0, x1){
       scales:{x:{min:x0, max:x1, ticks:{display:false}, grid:{display:false}},
               y:{beginAtZero:true, ticks:{font:{size:9}, maxTicksLimit:3,
                                           callback:v=>unitVol(v)},
-                 grid:{color:'#e1e0d9'}}}}});
+                 grid:{color:'#e1e0d9'}, afterFit:s=>{s.width=AX_L;}},
+              // 캔들에 오른쪽 축이 있으면 같은 폭의 빈 축을 둔다
+              ...(rightAxis ? {yr:{position:'right', grid:{display:false},
+                                   ticks:{display:false}, border:{display:false},
+                                   afterFit:s=>{s.width=AX_R;}}} : {})}}});
  }catch(e){console.error('volChart:',e);return null;}
 }
 
@@ -2122,7 +2131,8 @@ function openDlg(title, meta, rets, series, unit='', sub='', ohlc=null, about=nu
       // 거래량은 아래에 별도 차트로. 라벨·x범위를 캔들과 공유해 세로로 맞춘다.
       dlgVol = dlgChart ? volChart(volCv, rows, dlgChart.data.labels,
                                    dlgChart.options.scales.x.min,
-                                   dlgChart.options.scales.x.max) : null;
+                                   dlgChart.options.scales.x.max,
+                                   !!dlgChart.options.scales.y2) : null;
       volBox.hidden = !dlgVol;
       if(dlgChart) enablePan(dlgChart, dlgChart.data.labels.length-1, syncVol);
       segs.querySelectorAll('button[data-tf]').forEach(b=>
