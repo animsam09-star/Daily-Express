@@ -1918,6 +1918,11 @@ function provQuarter(h){
   d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+3);
   const lastDay=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate();
   d.setUTCDate(Math.min(day, lastDay));           // 분기말이 월말이 아닌 회사도 있다
+  // 분기가 끝나기 전에 그 분기 실적이 나올 수는 없다. 발표일이 다음 분기말
+  // 이전이면 그 발표는 이미 표에 있는 분기 것이다 — 이게 근본 조건이다
+  // (디즈니: 11/17 발표를 '12/30 분기 잠정'으로 붙였다). 52주 회계연도의
+  // 며칠 어긋남은 5일까지 봐준다.
+  if((new Date(e.date+'T00:00:00Z') - d)/86400000 < -5) return null;
   return {date:d.toISOString().slice(0,10), revenue:e.rev, op:null, net:null,
           eps:e.eps, prov:true, announced:e.date};
 }
