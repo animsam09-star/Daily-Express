@@ -1905,6 +1905,15 @@ function provQuarter(h){
   // 그때는 칸을 지어내지 않고 비워 둔다.
   const gap=(new Date(e.date+'T00:00:00Z') - new Date(last+'T00:00:00Z'))/86400000;
   if(!(gap>35 && gap<130)) return null;
+  // 발표가 분기말 뒤 35일을 넘겨 나오는 회사도 있다(디즈니 48일). 그 발표가
+  // 이미 표의 마지막 분기 것이면 같은 숫자를 다음 분기로 또 붙이게 된다
+  // (실측: 9/30 분기 실적이 '12/30 잠정'으로 한 번 더 찍혔다). 매출이 마지막
+  // 분기와 같거나(±1%), SEC 실적 발표일이 이 발표를 마지막 분기 것이라고
+  // 하면 새 분기가 아니다.
+  const lq=qs[qs.length-1];
+  if(e.rev!=null && lq.revenue && Math.abs(e.rev/lq.revenue-1)<0.01) return null;
+  const sec=(h.earn_dates||[]).find(x=>x.q && Math.abs((new Date(x.d)-new Date(e.date))/86400000)<=3);
+  if(sec && Math.abs((new Date(sec.q)-new Date(last))/86400000)<=20) return null;
   const d=new Date(last+'T00:00:00Z'), day=d.getUTCDate();
   d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+3);
   const lastDay=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate();
