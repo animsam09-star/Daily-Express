@@ -1301,7 +1301,11 @@ function candleChart(canvas, ohlc, {unit='', span=null, tf='d', earn=[], ticker=
                grid:{display:false}, stacked:false},
             // 금리(4.85%)처럼 값이 작으면 소수 둘째 자리까지 — 0자리로 찍으면
             // 축이 5·5·5 로 뭉개진다
-            y:{ticks:{font:{size:10},callback:v=>fmt(v, hi<50?2:0)},grid:{color:'#e1e0d9'},
+            y:{ticks:{font:{size:10},callback:(v,i,t)=>{
+                 // 소수 자릿수는 눈금 간격에 맞춘다 — 5단위 눈금에 30.00 처럼 쓰지 않는다.
+                 // 금리처럼 0.05 간격이면 둘째 자리까지.
+                 const st=t.length>1?Math.abs(t[1].value-t[0].value):1;
+                 return fmt(v, st>=1?0:st>=0.1?1:2);}},grid:{color:'#e1e0d9'},
                beginAtZero:false, afterFit:s=>{s.width=AX_L;}},
             ...(hasRS ? {y2:{position:'right', grid:{display:false},
                              ticks:{font:{size:9}, color:'#8e44ad',
