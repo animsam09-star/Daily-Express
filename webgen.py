@@ -939,10 +939,14 @@ function fitHtml(st){
   // 있으면 그게 먼저 보여야 한다(VLO: 120일선 4/4 였는데 이번에 뚫렸다).
   const liveTxt=x=>!x.live ? '' : x.live.broke
     ? ` — <b style="color:var(--down-t)">⚠ 이번에는 무너졌다</b>: ${x.live.d}에 닿은 뒤 선 아래로 3% 넘게 빠졌다(지금 선 대비 ${pc(x.live.gap)}, 비율에 실패 1회로 반영)`
-    : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 버티는 중(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
+    : x.live.gap!=null && x.live.gap<0
+    ? ` — <b>이번엔 선 아래로 내려왔다</b>: ${x.live.d}에 닿은 뒤 지금 선 대비 ${pc(x.live.gap)}. 3% 넘게 빠지면 이탈로 확정한다(아직 집계 전)`
+    : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 선 위에서 버티는 중(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
   const liveRes=x=>!x.live ? '' : x.live.broke
     ? ` — <b style="color:var(--up-t)">이번에는 뚫었다</b>: ${x.live.d}에 닿은 뒤 선 위로 3% 넘게 올라섰다(지금 선 대비 ${pc(x.live.gap)}, 비율에 반영)`
-    : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 막혀 있다(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
+    : x.live.gap!=null && x.live.gap>0
+    ? ` — <b>이번엔 선 위로 올라섰다</b>: ${x.live.d}에 닿은 뒤 지금 선 대비 ${pc(x.live.gap)}. 3% 넘게 올라서면 돌파로 확정한다(아직 집계 전)`
+    : ` — 이번에도 ${x.live.d}에 닿아 ${x.live.days}일째 선 아래에서 막혀 있다(선 대비 ${pc(x.live.gap)}, 아직 집계 전)`;
   const rate=a=>a.n?`${a.hit}/${a.n}`:'–';
   const bp=st.pairs.find(p=>p.k===st.bestPair), bsup=st.sups.find(x=>x.w===st.bestSup);
   const bres=(st.ress||[]).find(x=>x.w===st.bestRes);
@@ -966,13 +970,13 @@ function fitHtml(st){
       st.sups.map(x=>`<tr class="${x.w===st.bestSup?'best':''}"><td>${x.w}일선${x.w===st.bestSup?' ★':''}</td>
         <td>${x.n}</td><td>${x.n?Math.round(x.hit/x.n*100)+'%':'–'}</td><td>${pc(x.avg)}</td>
         <td>${!x.live?'–':x.live.broke?`<span style="color:var(--down-t)">무너짐(${pc(x.live.gap)})</span>`
-                                      :`버티는 중(${pc(x.live.gap)})`}</td></tr>`).join('')}</tbody></table>
+                                      :x.live.gap<0?`선 아래로 내려옴(${pc(x.live.gap)})`:`버티는 중(${pc(x.live.gap)})`}</td></tr>`).join('')}</tbody></table>
     <table><thead><tr><th>저항선</th><th>닿은 횟수</th><th>막힌 비율</th>
       <th>${FIT_SUP}일 뒤 평균</th><th>이번 접촉</th></tr></thead><tbody>${
       (st.ress||[]).map(x=>`<tr class="${x.w===st.bestRes?'best':''}"><td>${x.w}일선${x.w===st.bestRes?' ★':''}</td>
         <td>${x.n}</td><td>${x.n?Math.round(x.hit/x.n*100)+'%':'–'}</td><td>${pc(x.avg)}</td>
         <td>${!x.live?'–':x.live.broke?`<span style="color:var(--up-t)">뚫음(${pc(x.live.gap)})</span>`
-                                      :`막히는 중(${pc(x.live.gap)})`}</td></tr>`).join('')}</tbody></table>
+                                      :x.live.gap>0?`선 위로 올라섬(${pc(x.live.gap)})`:`막히는 중(${pc(x.live.gap)})`}</td></tr>`).join('')}</tbody></table>
     <div style="color:var(--muted);margin-top:4px">같은 기간 아무 날이나 샀을 때 ${FIT_H}일 평균 ${pc(st.base)}.
       적중 = 골든 뒤 올랐거나 데드 뒤 내린 횟수. 버팀 = 위에서 내려와 닿은 뒤 ${FIT_SUP}일 동안 선 아래 3% 넘게 무너지지 않음.
       막힘 = 아래에서 올라와 닿은 뒤 ${FIT_SUP}일 동안 선 위 3% 넘게 올라서지 못함.
