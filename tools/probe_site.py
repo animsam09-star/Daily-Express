@@ -5,7 +5,7 @@ import sys
 
 import requests
 
-T = (sys.argv[1] if len(sys.argv) > 1 else "TXT")
+T = (sys.argv[1] if len(sys.argv) > 1 else "NVDA")
 t = requests.get("https://daily-express-animsam09-star.pages.dev/us.html", timeout=60).text
 D = json.loads(re.search(r'<script[^>]*id="data"[^>]*>(.*?)</script>', t, re.S).group(1))
 print("updated", D.get("updated"))
