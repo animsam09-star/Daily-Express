@@ -1088,6 +1088,17 @@ def pick_why(kind, rets, ohlc):
         m = vol_mult()
         if m is not None:
             out.append(vol_line(m))
+    elif kind == "momentum":
+        # 문턱은 mom_score(3개월·1개월)와 pick_extras 의 1차 거름(50일선 위)과 같다
+        out.append("【주도주】 섹터 시총 상위 밖에서 최근 가장 강하게 오른 종목")
+        if r3 is not None:
+            out.append(f"3개월 {pct(r3)} — 기준 {MOM_MIN_3M:+.0f}% 이상, 후보 중 상승률 상위")
+        if r1 is not None:
+            out.append(f"1개월 {pct(r1)} — 기준 {MOM_MIN_1M:.0f}% 이상, 최근에도 안 꺾임")
+        a = vs(50)
+        if a is not None:
+            out.append(f"50일선 {pct(a)} " + ("위 — 단기 추세 살아 있음" if a > 0
+                                             else "— 50일선 근처까지 눌림"))
     return "\n".join(out)
 
 
