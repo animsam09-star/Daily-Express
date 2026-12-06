@@ -275,6 +275,35 @@ def pct_change(series):
     return (series[-1][1] / series[-2][1] - 1.0) * 100.0
 
 
+# 주봉 일목 구름대는 52주 계산 + 26주 선행이라 앞쪽 78주가 비어 있다. 일봉 2년을
+# 묶은 주봉(104봉)으로는 구름이 마지막 반년만 그려진다. 그래서 주봉은 야후에서
+# 따로 받는다 — 2년을 보여 주려면 104+78 = 182봉이 있어야 한다.
+WEEKLY_BARS = 190
+
+
+def weekly_candles(symbol: str, daily=None):
+    """주봉 약 3년 반치. 라벨은 그 주의 마지막 거래일(일봉과 같은 날짜)로 바꾼다 —
+    야후 주봉은 월요일 날짜라, 실적 발표일(E)·S&P 대비 선이 날짜로 맞추는
+    일봉 쪽과 어긋난다. 실패하면 빈 목록(브라우저가 일봉을 묶어 대신 쓴다)."""
+    try:
+        w = yahoo_candles(symbol, rng="5y", interval="1wk")[-WEEKLY_BARS:]
+    except Exception:                          # noqa: BLE001
+        return []
+    days = sorted(r[0] for r in (daily or []))
+    last_day = days[-1] if days else None
+    out = []
+    for r in w:
+        d0 = dt.date.fromisoformat(str(r[0])[:10])
+        fri = d0 + dt.timedelta(days=4)
+        # 그 주 안의 실제 마지막 거래일(일봉이 있으면), 없으면 금요일
+        lab = max((d for d in days if d0.isoformat() <= d <= fri.isoformat()), default=None)
+        lab = lab or fri.isoformat()
+        if last_day and lab > last_day:
+            lab = last_day
+        out.append((lab, *r[1:]))
+    return out
+
+
 def monthly_candles(symbol: str):
     """월봉 10년치. 실패하면 빈 목록 — 월봉만 비고 일봉·주봉은 그대로 나간다."""
     try:
@@ -528,14 +557,15 @@ def fetch_returns(tickers):
             # 1y 로 받으면 365일 전 시점이 구간 밖이라 12M 수익률이 비므로 2y 로 받는다
             o = yahoo_candles(sym, rng="2y")
         except Exception:                      # noqa: BLE001
-            return sym, {"returns": {}, "series": [], "ohlc": [], "ohlc_m": []}
+            return sym, {"returns": {}, "series": [], "ohlc": [], "ohlc_m": [], "ohlc_w": []}
         try:
             m = yahoo_candles(sym, rng=MONTHLY_RANGE, interval="1mo")
         except Exception:                      # noqa: BLE001
             m = []                             # 월봉만 비고 일봉·주봉은 그대로 나간다
         s = [(r[0], r[4]) for r in o]
         return sym, {"returns": {k: _return_at(s, d) for k, d in RETURN_WINDOWS},
-                     "series": s, "ohlc": o, "ohlc_m": m}
+                     "series": s, "ohlc": o, "ohlc_m": m,
+                     "ohlc_w": weekly_candles(sym, o)}
 
     with ThreadPoolExecutor(max_workers=12) as ex:
         return dict(ex.map(one, tickers))
@@ -606,6 +636,7 @@ def fetch_sector_holdings(sector_symbols, caps=None):
             h["series"] = r.get("series", [])
             h["ohlc"] = r.get("ohlc", [])
             h["ohlc_m"] = r.get("ohlc_m", [])
+            h["ohlc_w"] = r.get("ohlc_w", [])
     return holdings
 
 
@@ -1134,6 +1165,7 @@ def pick_extras(holdings, universe):
             p["series"] = r.get("series", [])
             p["ohlc"] = r.get("ohlc", [])
             p["ohlc_m"] = r.get("ohlc_m", [])
+            p["ohlc_w"] = r.get("ohlc_w", [])
         if picked:
             extras[sector] = picked
 
@@ -1164,6 +1196,7 @@ def pick_extras(holdings, universe):
             p["series"] = d.get("series", [])
             p["ohlc"] = d.get("ohlc", [])
             p["ohlc_m"] = d.get("ohlc_m", [])
+            p["ohlc_w"] = d.get("ohlc_w", [])
             extras.setdefault(sector, []).append(p)
             taken.add(r["ticker"])
     return extras
