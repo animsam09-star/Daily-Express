@@ -289,19 +289,24 @@ def weekly_candles(symbol: str, daily=None):
         w = yahoo_candles(symbol, rng="5y", interval="1wk")[-WEEKLY_BARS:]
     except Exception:                          # noqa: BLE001
         return []
-    days = sorted(r[0] for r in (daily or []))
-    last_day = days[-1] if days else None
-    out = []
-    for r in w:
-        d0 = dt.date.fromisoformat(str(r[0])[:10])
-        fri = d0 + dt.timedelta(days=4)
-        # 그 주 안의 실제 마지막 거래일(일봉이 있으면), 없으면 금요일
-        lab = max((d for d in days if d0.isoformat() <= d <= fri.isoformat()), default=None)
-        lab = lab or fri.isoformat()
-        if last_day and lab > last_day:
-            lab = last_day
-        out.append((lab, *r[1:]))
-    return out
+    # 날짜는 date 객체로 비교·저장한다 — 문자열과 섞으면 TypeError 로 종목 수집이
+    # 통째로 죽는다(실측: 12/7 미국 섹터 종목·한국 섹터가 전부 빈 채 배포됐다).
+    # 라벨 붙이기에서 뭐가 잘못돼도 빈 목록으로 물러난다(브라우저가 일봉을 묶는다).
+    try:
+        days = sorted(r[0] for r in (daily or []))
+        last_day = days[-1] if days else None
+        out = []
+        for r in w:
+            d0 = r[0] if isinstance(r[0], dt.date) else dt.date.fromisoformat(str(r[0])[:10])
+            fri = d0 + dt.timedelta(days=4)
+            lab = max((d for d in days if d0 <= d <= fri), default=None) or fri
+            if last_day and lab > last_day:
+                lab = last_day
+            out.append((lab, *r[1:]))
+        return out
+    except Exception as e:                     # noqa: BLE001
+        print(f"[주봉] {symbol} 라벨 실패({type(e).__name__}) — 일봉을 묶어 대신 쓴다")
+        return []
 
 
 def monthly_candles(symbol: str):
