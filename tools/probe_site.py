@@ -25,3 +25,8 @@ for s in D.get("sectors", []):
             print("weekly", len(w), w[:1], w[-2:])
             print("ohlc_tail", [(r[0], round(r[4], 2), int(r[5]) if len(r) > 5 and r[5] else 0) for r in o[-15:]])
             break
+secs = D.get("sectors", [])
+print("nsec", len(secs), "keys", list(D)[:20])
+if secs:
+    h0 = (secs[0].get("holdings") or [{}])[0]
+    print("first", secs[0].get("name"), h0.get("ticker"), "ohlc_w" in h0, len(h0.get("ohlc_w") or []), len(h0.get("ohlc") or []))
