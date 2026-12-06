@@ -295,7 +295,8 @@ jobs:
           command: pages project create ${{ env.PAGES_PROJECT }} --production-branch=main
 
       - name: Cloudflare Pages 배포
-        if: steps.guard.outputs.skip != 'true' && env.CF_TOKEN != '' && env.CF_ACCOUNT != ''
+        # 데이터가 비정상이면(.unhealthy-* 표시 파일) 배포하지 않는다 — 직전 정상 페이지 유지
+        if: steps.guard.outputs.skip != 'true' && env.CF_TOKEN != '' && env.CF_ACCOUNT != '' && hashFiles('site/.unhealthy-*') == ''
         continue-on-error: true
         uses: cloudflare/wrangler-action@v3
         with:
@@ -308,6 +309,15 @@ jobs:
       - name: 텔레그램 발송
         if: ${{ steps.guard.outputs.skip != 'true' && !(inputs.web_only == true || (github.event_name == 'schedule' && github.event.schedule != '5 21 * * 0-4')) }}
         run: python main.py --send-pending
+
+      - name: 대시보드 안전장치 알림
+        if: steps.guard.outputs.skip != 'true' && hashFiles('site/.unhealthy-*') != ''
+        run: |
+          WHY=$(cat site/.unhealthy-* 2>/dev/null | head -c 300)
+          echo "::warning::미국 대시보드 배포 중단 — $WHY"
+          curl -sS -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            -d chat_id="$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=⚠️ 미국 대시보드 데이터 이상으로 배포를 멈췄습니다(이전 페이지 유지): $WHY — $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null || true
 
       - name: 실패 시 차트 보관(원인 확인용)
         if: failure()
