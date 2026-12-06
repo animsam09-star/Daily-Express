@@ -489,8 +489,41 @@ def _chartjs():
     return "\n".join(out)
 
 
+class UnhealthyPage(RuntimeError):
+    """페이지 데이터가 비정상이라 배포하면 안 된다."""
+
+
+def health_problems(payload) -> list[str]:
+    """배포 전 안전장치 — 섹터 표가 통째로 비었으면 배포하지 않는다.
+
+    실측(12/7): 주봉 코드 버그로 종목 수집이 예외로 죽었는데 실행은 '성공'으로
+    끝나 미국 섹터 종목 0개, 한국 섹터 없음인 페이지가 그대로 배포됐다.
+    문턱은 느슨하게 — 일부 섹터가 비는 것(데이터 지연)은 정상 범위로 둔다."""
+    secs = payload.get("sectors") or []
+    if not secs:
+        return ["섹터가 하나도 없다"]
+    filled = sum(1 for s in secs if s.get("holdings"))
+    total = sum(len(s.get("holdings") or []) for s in secs)
+    out = []
+    if total == 0:
+        out.append(f"섹터 {len(secs)}개 모두 종목 0개")
+    elif filled < len(secs) * 0.5:
+        out.append(f"종목이 있는 섹터가 {filled}/{len(secs)}개뿐")
+    return out
+
+
 def _write(path, payload):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    # 비정상이면 페이지를 쓰지 않고 표시 파일만 남긴다 — 워크플로가 이걸 보고
+    # 배포를 건너뛰므로 사이트에는 직전의 정상 페이지가 그대로 남는다.
+    probs = health_problems(payload)
+    if probs:
+        marker = os.path.join(os.path.dirname(path) or ".",
+                              ".unhealthy-" + os.path.basename(path))
+        with open(marker, "w", encoding="utf-8") as fh:
+            fh.write("; ".join(probs))
+        print(f"::error::[대시보드] {os.path.basename(path)} 데이터 이상 — 배포 중단: " + "; ".join(probs))
+        raise UnhealthyPage("; ".join(probs))
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     # </script> 가 데이터에 들어 있으면 태그가 닫혀버린다
     blob = blob.replace("</", "<\\/")
