@@ -119,6 +119,9 @@ def _holding(h, notes):
         # 월봉은 야후에서 이미 월 단위로 받아온 10년치다. 주봉은 브라우저가
         # 위 일봉을 묶어 만들므로 따로 싣지 않는다.
         "ohlc_m": _ds_ohlc(h.get("ohlc_m") or [], days=None),
+        # 주봉은 야후에서 3년 반치를 따로 받는다 — 일봉 2년을 묶으면 앞쪽 1년 반에
+        # 일목 구름이 안 그려진다(52주 계산 + 26주 선행). 비면 브라우저가 일봉을 묶는다.
+        "ohlc_w": _ds_ohlc(h.get("ohlc_w") or [], days=None),
         "note": n.get("note") or "",
         "note_url": n.get("url") or "",
         # 기사에서 읽은 컨센서스 상회·하회 판정(실적 발표 카드가 쓴다)
@@ -2144,11 +2147,15 @@ function openDlg(title, meta, rets, series, unit='', sub='', ohlc=null, about=nu
     // 일봉은 실려 온 2년치 그대로, 주봉은 그걸 브라우저에서 묶어 만든다.
     // 월봉만 따로 실려 온다(10년치) — 2년을 묶으면 24봉뿐이라 일목균형표가
     // 아예 안 나온다. 월봉이 안 왔으면 일봉을 묶어 쓴다(짧아도 없는 것보다 낫다).
-    const bars={d:ohlc, w:aggBars(ohlc,'w'),
+    // 주봉은 따로 실려 온 3년 반치(ohlc_w)를 쓴다 — 일목 구름이 2년 전체에
+    // 이어진다. 안 왔으면 일봉을 묶는다(앞쪽 1년 반은 구름이 빈다).
+    const wk=(about&&about.ohlc_w&&about.ohlc_w.length>=80)?about.ohlc_w:aggBars(ohlc,'w');
+    const bars={d:ohlc, w:wk,
                 m:(ohlcM&&ohlcM.length)?ohlcM:aggBars(ohlc,'m')};
     // 기본 표시 구간(봉 수). 일봉은 최근 6개월만 보여야 봉이 뭉개지지 않고,
     // 주봉·월봉은 전체를 보는 것이 그 단위를 쓰는 이유다.
-    const SPAN={d:126, w:0, m:0};
+    // 주봉은 최근 2년(104봉)을 먼저 보여 준다 — 그 앞 1년 반은 구름 계산용이다
+    const SPAN={d:126, w:(about&&about.ohlc_w&&about.ohlc_w.length>=80)?104:0, m:0};
     let curTf='d';
     const draw=tf=>{
       curTf=tf;

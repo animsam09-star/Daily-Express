@@ -21,7 +21,7 @@ import urllib3
 import kr_universe
 
 from sources import (RETURN_WINDOWS, TIMEOUT, UA, VERIFY, _return_at, _trim,
-                     EARLY_N, EARLY_PRESELECT, MONTHLY_RANGE, _early_score,
+                     EARLY_N, EARLY_PRESELECT, MONTHLY_RANGE, _early_score, weekly_candles,
                      _vol_surge, fetch_quotes, mom_score, monthly_candles,
                      pct_change, yahoo_candles,
                      yahoo_ohlc, yahoo_series)
@@ -304,6 +304,7 @@ def _row(code, quotes, info, rets, pick=None):
            "chg_52w": q.get("chg_52w"), "vs_200d": q.get("vs_200d"),
            "returns": r.get("returns", {}), "series": r.get("series", []),
            "ohlc": r.get("ohlc", []), "ohlc_m": r.get("ohlc_m", []),
+           "ohlc_w": r.get("ohlc_w", []),
            "profile": i.get("profile") or {}, "quarters": i.get("quarters") or [],
            "annuals": i.get("annuals") or []}
     if pick:
@@ -545,7 +546,8 @@ def _fetch_returns(symbols):
             m = []                             # 월봉만 비고 일봉·주봉은 그대로 나간다
         s = [(r[0], r[4]) for r in o]
         return sym, {"returns": {k: _return_at(s, d) for k, d in RETURN_WINDOWS},
-                     "series": s, "ohlc": o, "ohlc_m": m}
+                     "series": s, "ohlc": o, "ohlc_m": m,
+                     "ohlc_w": weekly_candles(sym, o)}
 
     with ThreadPoolExecutor(max_workers=10) as ex:
         return dict(ex.map(one, symbols))
