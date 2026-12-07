@@ -1039,11 +1039,13 @@ def pick_why(kind, rets, ohlc):
         base = sum(vols[-80:-20]) / 60
         return sum(vols[-20:]) / 20 / base if base > 0 else None
 
-    def vol_line(m):
-        return f"거래량 {m:.1f}배(최근 20일 vs 직전 60일) — 매수세 유입"
+    def vol_line(m, need):
+        return f"거래량 {m:.1f}배(최근 20일 vs 직전 60일, 기준 {need:.1f}배 이상) — 매수세 유입"
 
     if kind == "trend":
         out.append("【추세】 오르는 중, 아직 안 꺾임")
+        out.append(f"뜻: 3개월 {SCREEN_TREND_3M:+.0f}% 이상 올랐고 최근 1개월도 마이너스가 아닌 종목"
+                   " — 상승이 이어지는 중이라는 것")
         if r3 is not None and r1 is not None:
             out.append(f"3개월 {pct(r3)} · 1개월 {pct(r1)} — 오름세 유지")
         a, b = vs(50), vs(200)
@@ -1053,6 +1055,8 @@ def pick_why(kind, rets, ohlc):
                 out.append(f"주의: 200일선보다 {b:.0f}% 위 — 이미 많이 오름")
     elif kind == "rebound":
         out.append("【반등】 크게 빠졌다가 바닥에서 돌아섬")
+        out.append(f"뜻: 1년 고점보다 {SCREEN_REB_OFF_HIGH:.0f}% 넘게 빠져 있는데, 1개월 {SCREEN_REB_1M:+.0f}% 이상 오르고"
+                   f" 50일선이 다시 위를 향하며 거래량이 {SCREEN_REB_VOL:.1f}배 이상 붙은 종목")
         if len(closes) >= 250:
             hi = max(closes[-252:])
             out.append(f"1년 고점 대비 {pct((closes[n] / hi - 1) * 100)} — 아직 바닥권")
@@ -1064,11 +1068,15 @@ def pick_why(kind, rets, ohlc):
             out.append(f"50일선이 {SCREEN_REB_SLOPE}일 전보다 {pct((now / then - 1) * 100)} — 하락 멈춤")
         m = vol_mult()
         if m is not None:
-            out.append(vol_line(m))
+            out.append(vol_line(m, SCREEN_REB_VOL))
     elif kind == "early":
         out.append("【초동】 조용하던 종목이 막 움직이기 시작")
+        out.append(f"'조용했다'의 뜻: 3개월 등락이 {EARLY_MIN_3M:+.0f}~{EARLY_MAX_3M:+.0f}%(아직 안 감)이고,"
+                   f" 돌파 전 석 달 하루 변동폭이 1년 평균의 {EARLY_QUIET:.1f}배 이하(눌려 있었음)")
+        out.append(f"'막 움직인다'의 뜻: 최근 {EARLY_CROSS}거래일 안에 50일선을 아래→위로 뚫었고,"
+                   f" 거래량이 {EARLY_VOL:.1f}배 이상 늘었음 — 아래 네 가지를 모두 만족해야 걸린다")
         if r3 is not None:
-            out.append(f"3개월 {pct(r3)} — 아직 안 올랐다")
+            out.append(f"3개월 {pct(r3)}(기준 {EARLY_MIN_3M:+.0f}~{EARLY_MAX_3M:+.0f}%) — 아직 많이 안 갔다")
         for i in range(n, max(50, n - EARLY_CROSS) - 1, -1):
             a, b = _sma(closes, 50, i), _sma(closes, 50, i - 1)
             if a and b and closes[i] > a and closes[i - 1] <= b:
@@ -1084,10 +1092,10 @@ def pick_why(kind, rets, ohlc):
         q, b = xs(-80, -20), xs(-252, None)
         if q and b and sum(b) > 0:
             ratio = (sum(q) / len(q)) / (sum(b) / len(b))
-            out.append(f"돌파 전 변동폭 평소의 {ratio:.2f}배 — 조용히 다져짐")
+            out.append(f"돌파 전 변동폭 평소의 {ratio:.2f}배(기준 {EARLY_QUIET:.1f}배 이하) — 조용히 다져짐")
         m = vol_mult()
         if m is not None:
-            out.append(vol_line(m))
+            out.append(vol_line(m, EARLY_VOL))
     elif kind == "momentum":
         # 문턱은 mom_score(3개월·1개월)와 pick_extras 의 1차 거름(50일선 위)과 같다
         out.append("【주도주】 섹터 시총 상위 밖에서 최근 가장 강하게 오른 종목")
