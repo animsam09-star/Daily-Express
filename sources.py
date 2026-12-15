@@ -1044,8 +1044,10 @@ def pick_why(kind, rets, ohlc):
 
     if kind == "trend":
         out.append("【추세】 오르는 중, 아직 안 꺾임")
-        out.append(f"뜻: 3개월 {SCREEN_TREND_3M:+.0f}% 이상 올랐고 최근 1개월도 마이너스가 아닌 종목"
-                   " — 상승이 이어지는 중이라는 것")
+        out.append(f"뜻: 3개월 {SCREEN_TREND_3M:+.0f}% 이상 올랐고, 주가가 50일선·200일선 위(정배열)에 있으며,"
+                   " 최근 1개월은 최소한 밀리지 않은 종목")
+        out.append("'안 꺾임'의 판단은 50일선 — 한 달 옆으로 기는 건 쉬어가는 것으로 보고,"
+                   " 50일선 아래로 내려가야 꺾인 것으로 본다(그러면 여기서 빠진다)")
         if r3 is not None and r1 is not None:
             out.append(f"3개월 {pct(r3)} · 1개월 {pct(r1)} — 오름세 유지")
         a, b = vs(50), vs(200)
